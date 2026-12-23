@@ -19,7 +19,6 @@ Actions are ints in range(NUM_ACTIONS), so they can index a policy output:
 """
 
 import random
-from collections import Counter
 from functools import lru_cache
 
 COLOURS = ("red", "blue", "green", "yellow")
@@ -291,7 +290,8 @@ class Game:
         """Lay down the current phase using exactly these cards."""
         if self.stage != "play" or self.laid[self.turn]:
             raise IllegalAction("you can't lay down a phase now")
-        if Counter(cards) - Counter(self.hands[self.turn]):
+        hand = self.hands[self.turn]
+        if any(cards.count(c) > hand.count(c) for c in cards):
             raise IllegalAction("you don't hold those cards")
         phase = self.phase[self.turn]
         plan = best_plan(tuple(sorted(cards)), phase)

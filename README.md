@@ -55,7 +55,14 @@ python -m unittest
 | `phase10/session.py` | One person against bots, as JSON |
 | `phase10/__main__.py` | Local web server |
 | `phase10/web/index.html` | The game table |
+| `tools/build_site.py` | Static build for web hosting |
 
-The page also works without the server: host `index.html` with `__init__`, `engine`, `bots` and `session` beside it as `py/<name>.txt`, and it runs the engine in the browser with Pyodide.
+## Host it without a server
+
+```bash
+python tools/build_site.py site
+```
+
+This builds a static copy that runs the same Python engine in the browser with MicroPython. The engine, bots and session files therefore have to stay within what MicroPython supports; `tools/shims` fills in the standard library parts it lacks. A saved game only replays on the version it was played on, because the two shuffle differently.
 
 Phase 10 is a trademark of Mattel. This is an unofficial fan project.

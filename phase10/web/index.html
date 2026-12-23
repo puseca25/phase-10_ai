@@ -157,7 +157,6 @@ header .btn{padding:8px 12px}.seat b{display:block}.seat b span{display:block;fo
 {
 const $ = id => document.getElementById(id);
 const WILD = 48, SKIP = 49, COLOURS = ['red', 'blue', 'green', 'yellow'];
-const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/';
 const SAVE = 'phase10-save', SORT = 'phase10-sort';
 let view, api, sel = new Set(), fresh = null, busy = false, targeting = false, error = '', timer, opponents = 3;
 let byColour = store(SORT) === 'colour';
@@ -171,20 +170,22 @@ function store(key, value) {
 async function connect() {
   const local = async req => (await fetch('api', {method: 'POST', body: JSON.stringify(req)})).json();
   try { if ('error' in await local({op: 'hello'})) return local; } catch {}
-  $('msg').textContent = 'Loading the game engine. The first visit takes a few seconds…';
-  await new Promise((ok, no) => {
-    const s = document.createElement('script');
-    s.src = PYODIDE + 'pyodide.js'; s.onload = ok; s.onerror = no;
-    document.head.append(s);
-  });
-  const py = await loadPyodide({indexURL: PYODIDE});
-  py.FS.mkdir('phase10');
-  for (const f of ['__init__', 'engine', 'bots', 'session']) {
-    const r = await fetch(`py/${f}.txt`);
+  $('msg').textContent = 'Loading the game engine…';
+  const at = f => new URL('py/' + f, location.href).href;
+  const {loadMicroPython} = await import(at('micropython.js'));
+  const py = await loadMicroPython({url: at('micropython.wasm'), heapsize: 16 * 1024 * 1024});
+  const read = async f => {
+    const r = await fetch(at(f + '.txt'));
     if (!r.ok) throw Error('engine files are missing');
-    py.FS.writeFile(`phase10/${f}.py`, await r.text());
-  }
-  const handle = py.runPython('import sys\nsys.path.insert(0, ".")\nfrom phase10.session import handle_json\nhandle_json');
+    return r.text();
+  };
+  py.FS.mkdir('/game'); py.FS.mkdir('/game/phase10');
+  await Promise.all([
+    ...['random', 'functools'].map(async f => py.FS.writeFile(`/game/${f}.py`, await read(f))),
+    ...['__init__', 'engine', 'bots', 'session'].map(async f => py.FS.writeFile(`/game/phase10/${f}.py`, await read(f))),
+  ]);
+  py.runPython('import sys\nsys.path.insert(0, "/game")\nfrom phase10.session import handle_json');
+  const handle = py.globals.get('handle_json');
   return async req => JSON.parse(handle(JSON.stringify(req)));
 }
 
