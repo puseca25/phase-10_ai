@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phase 10 card table</title>
+<meta name="claude:search" content="A playable Phase 10 card game: one person against one to five computer players. Draw, lay down sets and runs, hit on cards already down, skip opponents and be first through all ten phases. Bold coloured number cards on a dark teal table. Similar to rummy card games such as Liverpool rummy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--table:#0c4a52;--deep:#07343b;--felt:#115a63;--ink:#f4fbf8;--dim:#a9cdcb;--sun:#ffd23f;--card:#fffdf6;
+--red:#d8262f;--blue:#1c5fd0;--green:#16883f;--yellow:#c98a00;--big:"Lilita One","Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--table)}
+body{margin:0;background:var(--table);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+h1,h2,h3,p,ol,ul{margin:0}
+h1,h2{font-family:var(--big);font-weight:400;line-height:1.05}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;background:var(--felt);font-weight:700}
+.btn.go{background:var(--sun);color:#2b2100}
+.btn:disabled{background:#0f525b;color:#83aaa9}
+header{background:var(--deep);padding:10px max(16px,3vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:32px;margin-right:auto}
+main{width:100%;max-width:1240px;margin:0 auto;padding:14px max(16px,3vw);display:grid;gap:16px;align-content:start;align-self:start}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.seat{background:var(--felt);border-radius:14px;padding:10px 12px;text-align:left;border:3px solid transparent;display:block;width:100%}
+.seat.on{border-color:var(--sun)}
+.seat.target{background:var(--sun);color:#2b2100}
+.seat.target small{color:#2b2100}
+.seat b{display:flex;justify-content:space-between;gap:6px;font-size:17px}
+.seat small{display:block;font-size:14px;color:var(--dim)}
+.fan{display:flex;height:26px;margin-top:6px;padding-right:12px}
+.fan i{flex:0 1 12px;overflow:visible}
+.fan i::before{content:"";display:block;width:18px;height:26px;border-radius:4px;background:#e4553b;border:2px solid var(--card)}
+.mid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+.piles{display:flex;gap:14px}
+.pile{background:none;padding:0;text-align:center;font-size:14px;color:var(--dim);border-radius:12px;display:block}
+.pile .card{width:84px;margin:0 auto 6px}
+.pile.can{color:var(--sun);font-weight:700}
+.pile.can .card{box-shadow:0 0 0 4px var(--sun)}
+.card{--c:#333;aspect-ratio:5/7;border-radius:12%/9%;background:var(--card);color:var(--c);display:grid;place-items:center;position:relative;font-family:var(--big);padding:0;box-shadow:0 3px 0 #0005;container-type:inline-size;width:44px;flex:none;overflow:hidden}
+.card::before{content:"";position:absolute;inset:7%;border-radius:10%/8%;background:var(--c)}
+.card span{position:relative;color:#fff;font-size:56cqw;line-height:1}
+.card em{position:absolute;top:9%;left:13%;color:#fff;font-style:normal;font-size:20cqw;line-height:1;z-index:1}
+.red{--c:var(--red)}.blue{--c:var(--blue)}.green{--c:var(--green)}.yellow{--c:var(--yellow)}
+.wild::before{background:conic-gradient(var(--red) 25%,var(--blue) 0 50%,var(--green) 0 75%,var(--yellow) 0)}
+.wild span,.skip span{font-size:29cqw}
+.skip{--c:#23272b}
+.back::before{background:#e4553b}
+.back span{font-size:44cqw;color:var(--card)}
+.empty{background:var(--deep);box-shadow:none}.empty::before{display:none}
+.melds{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:start}
+.melds>p{color:var(--dim);max-width:46ch}
+.who h3{font-size:15px;font-weight:700;margin-bottom:5px}
+.meld{display:flex;margin-bottom:8px;align-items:stretch}
+.meld .card+.card{margin-left:-14px}
+.hit{width:44px;min-height:60px;border-radius:8px;background:var(--sun);color:#2b2100;font:28px var(--big);flex:none;margin:0 5px}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;list-style:none;padding:0}
+.track li{background:var(--deep);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.3}
+.track li b{font:20px var(--big);margin-right:4px}
+.track li.now{background:var(--sun);color:#2b2100}
+.track li.done{color:var(--dim)}
+.track li span{display:block;font-weight:700;font-size:13px}
+.log{list-style:none;padding:0;font-size:14px;color:var(--dim);max-height:130px;overflow-y:auto}
+.low{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:20px}
+.low h2{font-size:20px;margin-bottom:8px}
+footer{background:var(--deep);position:sticky;bottom:0;padding:10px max(16px,3vw) max(12px,env(safe-area-inset-bottom,0px));z-index:2}
+footer>div{max-width:1165px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar p{flex:1 1 220px;font-weight:500}
+.bar p.bad{color:#ffb3a3}
+.hand{--n:11;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;min-height:118px;align-content:start}
+.hand .card{width:min(84px,calc((100% - 7px*(var(--n) - 1))/var(--n)));transition:transform .12s}
+.hand .card.sel{transform:translateY(-8px);box-shadow:0 0 0 4px var(--sun)}
+.hand .card.new{box-shadow:0 0 0 3px #fff}
+.hand .card.new.sel{box-shadow:0 0 0 4px var(--sun)}
+dialog{border:0;border-radius:20px;background:var(--card);color:#1d2b2d;padding:24px;width:min(560px,calc(100vw - 32px));max-height:88vh;overflow:auto}
+dialog::backdrop{background:#02181ccc}
+dialog h2{font-size:34px;margin-bottom:12px}
+dialog p,dialog li{margin-bottom:8px}
+dialog ul{padding-left:20px}
+dialog .btn{background:#dcebe8}
+dialog .btn.go{background:var(--sun)}
+dialog table{width:100%;border-collapse:collapse;margin-bottom:16px}
+dialog th,dialog td{text-align:right;padding:8px 4px;border-bottom:1px solid #d9d6c8}
+dialog th:first-child,dialog td:first-child{text-align:left;font-weight:700}
+dialog th{font-size:14px}
+.pick{display:flex;gap:8px;margin:12px 0 18px}
+.pick button{flex:1;min-height:52px;border-radius:12px;background:#dcebe8;font:24px var(--big)}
+.pick button[aria-pressed=true]{background:var(--sun)}
+@media(max-width:760px){
+.track{grid-template-columns:repeat(2,minmax(0,1fr))}.low{grid-template-columns:minmax(0,1fr)}
+.hand{--n:6;min-height:0}.hand .card{max-width:64px}
+.mid{gap:14px}.piles .card{width:62px}.piles{gap:10px}
+.seats{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}.seat{padding:8px}
+}
+@media(max-width:480px){.mid{grid-template-columns:minmax(0,1fr)}.piles{justify-content:center}header h1{font-size:26px}
+header .btn{padding:8px 12px}.seat b{display:block}.seat b span{display:block;font-size:14px}
+.bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bar p{grid-column:1/-1;font-size:15px}.bar .btn{padding:6px 4px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Phase 10</h1>
+  <button class="btn" id="rules">Rules</button>
+  <button class="btn" id="new">New game</button>
+</header>
+<main>
+  <section class="seats" id="seats" aria-label="Opponents"></section>
+  <section class="mid" aria-label="Table">
+    <div class="piles" id="piles"></div>
+    <div class="melds" id="melds"></div>
+  </section>
+  <section class="low">
+    <div><h2>The ten phases</h2><ol class="track" id="track"></ol></div>
+    <div><h2>Last plays</h2><ul class="log" id="log"></ul></div>
+  </section>
+</main>
+<footer><div>
+  <div class="bar">
+    <p id="msg" role="status">Setting up the table…</p>
+    <button class="btn" id="sort" title="Change how your hand is sorted">By colour</button>
+    <button class="btn go" id="lay" disabled>Lay down</button>
+    <button class="btn go" id="drop" disabled>Discard</button>
+  </div>
+  <div class="hand" id="hand" aria-label="Your hand"></div>
+</div></footer>
+
+<dialog id="dNew">
+  <h2>New game</h2>
+  <p>How many opponents?</p>
+  <div class="pick" id="pick"></div>
+  <button class="btn go" id="deal">Deal</button>
+  <button class="btn" data-close>Cancel</button>
+</dialog>
+<dialog id="dEnd"><h2 id="endTitle"></h2><table><thead><tr><th>Player</th><th>Added</th><th>Score</th><th>Next phase</th></tr></thead><tbody id="endRows"></tbody></table><button class="btn go" id="next"></button></dialog>
+<dialog id="dRules">
+  <h2>How to play</h2>
+  <ul>
+    <li>Be first to finish all ten phases, in order. If several players finish together, the lowest score wins.</li>
+    <li>On your turn, draw from the deck or take the top discard. Then lay down or hit if you can, and discard one card to finish.</li>
+    <li>A set is cards of one number. A run is numbers in order, in any colours.</li>
+    <li>You lay down your phase once per hand. After that you can hit: add cards to any set, run or colour group on the table.</li>
+    <li>A Wild stands for any card, but each group needs at least one number card.</li>
+    <li>Discard a Skip to make someone miss their next turn. Skips can't be picked up.</li>
+    <li>The hand ends when someone runs out of cards. Everyone who laid down moves on; everyone else tries the same phase again.</li>
+    <li>Cards left in your hand cost points: 5 for 1 to 9, 10 for 10 to 12, 15 for a Skip, 25 for a Wild.</li>
+  </ul>
+  <p>To choose the exact cards for your phase, select them all before pressing Lay down. With none selected, the best cards are picked for you.</p>
+  <button class="btn go" data-close>Close</button>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const WILD = 48, SKIP = 49, COLOURS = ['red', 'blue', 'green', 'yellow'];
+const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/';
+const SAVE = 'phase10-save', SORT = 'phase10-sort';
+let view, api, sel = new Set(), fresh = null, busy = false, targeting = false, error = '', timer, opponents = 3;
+let byColour = store(SORT) === 'colour';
+
+function store(key, value) {
+  try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { return null; }
+}
+
+// The rules live in Python. Use the local server if there is one, otherwise run
+// the same Python files inside the page.
+async function connect() {
+  const local = async req => (await fetch('api', {method: 'POST', body: JSON.stringify(req)})).json();
+  try { if ('error' in await local({op: 'hello'})) return local; } catch {}
+  $('msg').textContent = 'Loading the game engine. The first visit takes a few seconds…';
+  await new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = PYODIDE + 'pyodide.js'; s.onload = ok; s.onerror = no;
+    document.head.append(s);
+  });
+  const py = await loadPyodide({indexURL: PYODIDE});
+  py.FS.mkdir('phase10');
+  for (const f of ['__init__', 'engine', 'bots', 'session']) {
+    const r = await fetch(`py/${f}.txt`);
+    if (!r.ok) throw Error('engine files are missing');
+    py.FS.writeFile(`phase10/${f}.py`, await r.text());
+  }
+  const handle = py.runPython('import sys\nsys.path.insert(0, ".")\nfrom phase10.session import handle_json\nhandle_json');
+  return async req => JSON.parse(handle(JSON.stringify(req)));
+}
+
+async function send(req) {
+  if (busy) return;
+  busy = true; clearTimeout(timer);
+  let r;
+  try { r = await api(req); } catch { r = {error: 'The game stopped responding. Reload the page to carry on.'}; }
+  busy = false;
+  // The local server restarted: hand it our saved game, then try again.
+  if (r.error === 'no game in progress' && view) {
+    const back = await api({op: 'load', save: view.save}).catch(() => ({error: 1}));
+    if (!back.error) return send(req);
+  }
+  if (r.error) { error = r.error[0].toUpperCase() + r.error.slice(1); if (view) draw(); return r; }
+  error = ''; targeting = false;
+  fresh = view && r.hand.length === view.hand.length + 1 && r.handNo === view.handNo ? added(view.hand, r.hand) : null;
+  if (!view || r.hand.join() !== view.hand.join()) sel.clear();
+  view = r;
+  store(SAVE, JSON.stringify(r.save));
+  draw();
+  if (over()) timer = setTimeout(showEnd, 700);
+  else if (r.turn !== 0) timer = setTimeout(() => send({op: 'bot'}), 750);
+}
+const added = (a, b) => b.findIndex((c, i) => c !== a[i]);
+const over = () => view.stage === 'hand_over' || view.stage === 'game_over';
+const yours = () => view.turn === 0 && !over();
+
+const cardClass = c => c === WILD ? 'wild' : c === SKIP ? 'skip' : COLOURS[Math.floor(c / 12)];
+const cardText = c => c === WILD ? 'Wild' : c === SKIP ? 'Skip' : c % 12 + 1;
+const cardName = c => c >= WILD ? cardText(c) : `${cardClass(c)} ${cardText(c)}`;
+const face = c => `<em>${c < WILD ? cardText(c) : ''}</em><span>${cardText(c)}</span>`;
+const card = c => `<div class="card ${cardClass(c)}" role="img" aria-label="${cardName(c)}">${face(c)}</div>`;
+const groupName = ([kind, n]) => kind === 'set' ? `set of ${n}` : kind === 'run' ? `run of ${n}` : `${n} of one colour`;
+const phaseName = i => {
+  const [a, b] = view.phases[i];
+  return !b ? groupName(a) : String(a) === String(b) ? `2 sets of ${a[1]}` : `${groupName(a)} + ${groupName(b)}`;
+};
+const picked = () => [...sel].map(i => view.hand[i]);
+const find = f => view.legal.filter(f);
+const discards = () => sel.size === 1 ? find(a => a.type === 'discard' && a.card === picked()[0]) : [];
+
+function message() {
+  if (error) return error;
+  const me = view.players[0];
+  if (over()) return 'The hand is over.';
+  if (view.turn) return `${view.players[view.turn].name} is playing…`;
+  if (view.stage === 'draw') return find(a => a.type === 'take').length ? 'Your turn. Draw from the deck or take the discard.' : 'Your turn. Draw from the deck.';
+  if (targeting) return 'Choose who to skip.';
+  if (sel.size === 1 && me.laid) return find(a => a.type === 'hit' && a.card === picked()[0]).length ? 'Press a + on the table to hit, or discard this card.' : 'This card fits nothing on the table. You can discard it.';
+  if (find(a => a.type === 'lay').length) return `You can lay down phase ${me.phase + 1}: ${phaseName(me.phase)}.`;
+  return me.laid ? 'Select a card to hit with or discard.' : `Phase ${me.phase + 1}: ${phaseName(me.phase)}. Select a card to discard.`;
+}
+
+function draw() {
+  const {players, stage, turn} = view, me = players[0], live = yours();
+  $('msg').textContent = message();
+  $('msg').className = error ? 'bad' : '';
+
+  const targets = targeting ? discards() : [];
+  $('seats').innerHTML = players.slice(1).map((p, i) => {
+    const t = targets.find(a => a.offset === i + 1), tag = t ? 'button' : 'div';
+    const status = t ? 'Skip this player' : p.skipped ? 'Misses next turn' : p.laid ? 'Phase is down' : p.phase < 10 ? phaseName(p.phase) : '';
+    return `<${tag} class="seat ${turn === i + 1 && !over() ? 'on' : ''} ${t ? 'target' : ''}" ${t ? `data-act="${t.id}"` : ''}>
+      <b>${p.name}<span>${p.phase < 10 ? `Phase ${p.phase + 1}` : 'Finished'}</span></b>
+      <small>${status}</small><small>${p.count} card${p.count === 1 ? '' : 's'}</small><small>${p.score} points</small>
+      <div class="fan" aria-hidden="true">${'<i></i>'.repeat(p.count)}</div></${tag}>`;
+  }).join('');
+
+  const canDraw = live && stage === 'draw', canTake = canDraw && find(a => a.type === 'take').length, canDrop = discards().length > 0;
+  $('piles').innerHTML = `
+    <button class="pile ${canDraw ? 'can' : ''}" id="deck" ${canDraw ? '' : 'disabled'} aria-label="Draw from the deck"><div class="card back"><span>10</span></div>${canDraw ? 'Draw' : `Deck, ${view.deck}`}</button>
+    <button class="pile ${canTake || canDrop ? 'can' : ''}" id="disc" ${canTake || canDrop ? '' : 'disabled'} aria-label="Discard pile, ${view.discard === null ? 'empty' : cardName(view.discard)}">${view.discard === null ? '<div class="card empty"></div>' : card(view.discard)}${canTake ? 'Take' : canDrop ? 'Discard here' : 'Discards'}</button>`;
+
+  const hits = live && sel.size === 1 ? find(a => a.type === 'hit' && a.card === picked()[0]) : [];
+  $('melds').innerHTML = view.melds.length ? players.map((p, owner) => {
+    const rows = view.melds.map((m, i) => {
+      if (m.owner !== owner) return '';
+      let before = '', after = '';
+      for (const h of hits) if (h.meld === i) {
+        const low = m.kind === 'run' && (h.low || (h.card !== WILD && h.card % 12 + 1 === m.key - 1));
+        const b = `<button class="hit" data-act="${h.id}" aria-label="Hit ${low ? 'the low end of' : 'on'} ${p.name === 'You' ? 'your' : p.name + '’s'} ${m.kind}">+</button>`;
+        if (low) before = b; else after = b;
+      }
+      return `<div class="meld">${before}${m.cards.map(card).join('')}${after}</div>`;
+    }).join('');
+    return rows && `<div class="who"><h3>${p.name}</h3>${rows}</div>`;
+  }).join('') : '<p>No phases down yet. Sets, runs and colour groups appear here once someone completes a phase.</p>';
+
+  $('track').innerHTML = view.phases.map((_, i) => {
+    const here = players.filter(p => p.phase === i).map(p => p.name).join(', ');
+    return `<li class="${i === me.phase ? 'now' : i < me.phase ? 'done' : ''}"><b>${i + 1}</b>${phaseName(i)}${here && `<span>${here}</span>`}</li>`;
+  }).join('');
+  $('log').innerHTML = view.log.slice().reverse().map(l => `<li>${l.text}</li>`).join('');
+
+  const order = view.hand.map((c, i) => i);
+  const key = c => c >= WILD ? c * 100 : byColour ? c : (c % 12) * 4 + Math.floor(c / 12);
+  order.sort((a, b) => key(view.hand[a]) - key(view.hand[b]));
+  const focus = document.activeElement?.dataset?.i;
+  $('hand').innerHTML = order.map(i => `<button class="card ${cardClass(view.hand[i])} ${sel.has(i) ? 'sel' : ''} ${i === fresh ? 'new' : ''}" data-i="${i}" aria-pressed="${sel.has(i)}" aria-label="${cardName(view.hand[i])}">${face(view.hand[i])}</button>`).join('');
+  if (focus) $('hand').querySelector(`[data-i="${focus}"]`)?.focus();
+  $('sort').textContent = byColour ? 'By number' : 'By colour';
+  $('lay').hidden = me.laid;
+  $('lay').disabled = !(live && find(a => a.type === 'lay').length);
+  $('drop').disabled = !canDrop;
+}
+
+function discard() {
+  const d = discards();
+  if (d.length > 1) { targeting = !targeting; draw(); scrollTo(0, 0); }
+  else if (d.length) send({op: 'act', action: d[0].id});
+}
+function layDown() {
+  // Fewer than two selected cards means "choose for me".
+  if (sel.size > 1) send({op: 'lay', cards: picked()});
+  else send({op: 'act', action: find(a => a.type === 'lay')[0].id});
+}
+function showEnd() {
+  const done = view.stage === 'game_over', w = view.winners, you = w.includes(0);
+  const out = view.players.find(p => p.lastPoints === 0);
+  $('endTitle').textContent = !done ? (view.players[0].count ? `${view.players.find(p => !p.count)?.name ?? out.name} went out` : 'You went out')
+    : w.length > 1 ? `${w.map(i => view.players[i].name).join(' and ')} tie` : you ? 'You win the game' : `${view.players[w[0]].name} wins the game`;
+  $('endRows').innerHTML = view.players.map(p => `<tr><td>${p.name}</td><td>${p.lastPoints}</td><td>${p.score}</td><td>${p.phase < 10 ? p.phase + 1 : 'Finished'}${p.laid && p.phase < 10 ? ' (moved up)' : ''}</td></tr>`).join('');
+  $('next').textContent = done ? 'New game' : 'Deal next hand';
+  if (!$('dEnd').open && !$('dNew').open) $('dEnd').showModal();
+}
+function pick() {
+  $('pick').innerHTML = [1, 2, 3, 4, 5].map(n => `<button aria-pressed="${n === opponents}" data-n="${n}">${n}</button>`).join('');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t || (!api && !t.hasAttribute('data-close') && t.id !== 'rules')) return;
+  if ('close' in t.dataset) t.closest('dialog').close();
+  else if (t.dataset.n) { opponents = +t.dataset.n; pick(); }
+  else if (t.dataset.act) send({op: 'act', action: +t.dataset.act});
+  else if (t.dataset.i) {
+    const i = +t.dataset.i;
+    sel.has(i) ? sel.delete(i) : sel.add(i);
+    // Once your phase is down only single cards matter, so switch instead of adding.
+    if (view.players[0].laid && sel.has(i)) sel = new Set([i]);
+    targeting = false; error = ''; draw();
+  }
+  else if (t.id === 'deck') send({op: 'act', action: 0});
+  else if (t.id === 'disc') view.stage === 'draw' ? send({op: 'act', action: 1}) : discard();
+  else if (t.id === 'drop') discard();
+  else if (t.id === 'lay') layDown();
+  else if (t.id === 'sort') { byColour = !byColour; store(SORT, byColour ? 'colour' : 'number'); draw(); }
+  else if (t.id === 'rules') $('dRules').showModal();
+  else if (t.id === 'new') { pick(); $('dNew').showModal(); }
+  else if (t.id === 'deal') { $('dNew').close(); sel.clear(); start(); }
+  else if (t.id === 'next') { $('dEnd').close(); if (view.stage === 'game_over') { pick(); $('dNew').showModal(); } else send({op: 'next'}); }
+});
+$('dEnd').addEventListener('cancel', e => e.preventDefault());
+$('dNew').addEventListener('close', () => { if (view && over() && !busy) timer = setTimeout(showEnd, 300); });
+
+async function start() {
+  // Wait out a bot move that is already on its way.
+  clearTimeout(timer);
+  while (busy) await new Promise(r => setTimeout(r, 30));
+  clearTimeout(timer);
+  await send({op: 'new', players: opponents + 1});
+}
+
+(async () => {
+  try { api = await connect(); }
+  catch { $('msg').textContent = 'The game engine could not load. Check your connection and reload the page.'; return; }
+  let save = null;
+  try { save = JSON.parse(store(SAVE)); } catch {}
+  if (save) { opponents = save.players - 1; await send({op: 'load', save}); error = ''; }
+  if (!view) { if (!(opponents >= 1 && opponents <= 5)) opponents = 3; await start(); }
+})();
+}
+</script>
+</body>
+</html>
