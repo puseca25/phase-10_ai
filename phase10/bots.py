@@ -6,16 +6,11 @@ Bots only read their own hand and what is face up on the table.
 import random
 
 from .engine import (DISCARD, DISCARD_SKIP, DRAW, HIT, LAY, PHASES, SKIP, TAKE, WILD,
-                     best_plan, colour, decode, number, points)
+                     colour, decode, number, points, wilds_needed)
 
 
 def random_bot(game, rng=random):
     return rng.choice(game.legal_actions())
-
-
-def _wilds_needed(hand, phase):
-    plan = best_plan(tuple(sorted(hand)), phase)
-    return plan[0] if plan else 99
 
 
 def _hittable(game, card):
@@ -34,7 +29,7 @@ def heuristic_bot(game):
         top = game.discard[-1]
         if laid:
             return TAKE if _hittable(game, top) else DRAW
-        better = top == WILD or _wilds_needed(hand + [top], phase) < _wilds_needed(hand, phase)
+        better = top == WILD or wilds_needed(hand + [top], phase) < wilds_needed(hand, phase)
         return TAKE if better else DRAW
 
     if LAY in legal:
@@ -72,6 +67,6 @@ def heuristic_bot(game):
         if "colour" in kinds:
             affinity += sum(colour(c) == colour(card) for c in naturals)
         # Fewest wilds needed without the card, then least useful, then most costly.
-        return _wilds_needed(rest, phase), affinity + _hittable(game, card), -points(card), card
+        return wilds_needed(rest, phase), affinity + _hittable(game, card), -points(card), card
 
     return DISCARD + min(options, key=keep_value)

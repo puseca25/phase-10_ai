@@ -24,7 +24,7 @@ class Session:
     def __init__(self, players=4, seed=None):
         self.seed = random.randrange(2**32) if seed is None else seed
         self.game = Game(players, self.seed)
-        self.names = ("You",) + BOT_NAMES[: players - 1]
+        self.names = ("You",) + _names[: players - 1]
         self.moves = []
         self.log = []
         self._log_deal()
@@ -125,6 +125,14 @@ class Session:
 
 
 _current = None
+_bot = heuristic_bot
+_names = BOT_NAMES
+
+
+def set_bot(bot, names):
+    """Choose who plays the other seats, and what they are called."""
+    global _bot, _names
+    _bot, _names = bot, names
 
 
 def handle(request):
@@ -144,7 +152,7 @@ def handle(request):
         elif op == "bot":
             if _current.game.turn == 0 or _current.game.stage not in ("draw", "play"):
                 raise IllegalAction("it isn't a bot's turn")
-            _current.play(heuristic_bot(_current.game))
+            _current.play(_bot(_current.game))
         elif op == "next":
             _current.play("next")
         elif op in ("act", "lay"):

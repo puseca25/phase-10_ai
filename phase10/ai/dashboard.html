@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>King in training</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--table:#0c4a52;--deep:#07343b;--ink:#f4fbf8;--dim:#a9cdcb;--grid:#2a6068;--sun:#ffd23f;--big:"Lilita One","Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--table);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+h1,h2,p,dl,dd{margin:0}
+h1,h2{font-family:var(--big);font-weight:400;line-height:1.05}
+.wrap{max-width:1180px;margin:auto;padding:0 max(16px,3vw)}
+header{background:var(--deep);padding-block:28px}
+header .wrap{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:32px;align-items:center}
+.card{width:190px;display:block}
+h1{font-size:52px}
+#stage{font-size:18px;margin-top:8px}
+#stage::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--sun);margin-right:9px}
+#stage.off::before{background:none;border:2px solid var(--dim)}
+#verdict{color:var(--dim);max-width:46ch;margin-top:8px}
+.win{text-align:right}
+.win b{display:block;font:clamp(72px,11vw,128px)/.95 var(--big);color:var(--sun)}
+.win span{color:var(--dim)}
+main.wrap{padding-block:28px 40px}
+h2{font-size:26px}
+.sub{color:var(--dim);margin:4px 0 12px}
+#plot{position:relative}
+svg{display:block;width:100%}
+#chart{height:340px;touch-action:pan-y}
+#chart text{fill:var(--dim);font:13px Rubik,system-ui,sans-serif}
+#chart .even{fill:var(--ink)}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:#12353a;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.4;white-space:nowrap}
+#tip b{display:block;font-size:18px}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:28px 0;padding:20px 0;border-block:1px solid var(--grid)}
+dt{color:var(--dim);font-size:15px}
+dd{font:30px/1.2 var(--big)}
+details{color:var(--dim)}summary{cursor:pointer;padding:10px 0;color:var(--ink)}
+table{border-collapse:collapse;width:100%;max-width:640px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media(max-width:800px){header .wrap{grid-template-columns:96px minmax(0,1fr);gap:18px}.card{width:96px}.win{grid-column:1/-1;text-align:left}h1{font-size:40px}dl{grid-template-columns:repeat(2,minmax(0,1fr))}#chart{height:260px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <svg class="card" viewBox="0 0 100 140" role="img" aria-label="King's card: a gold crown">
+    <rect width="100" height="140" rx="12" fill="#fffdf6"/><rect x="7" y="7" width="86" height="126" rx="8" fill="#d8262f"/>
+    <circle cx="50" cy="66" r="35" fill="#b41b24"/>
+    <path d="M24 82 20 48l16 13 14-23 14 23 16-13-4 34z" fill="#ffd23f"/><path d="M50 38l14 23 16-13-4 34H50z" fill="#f0b81f"/>
+    <rect x="24" y="85" width="52" height="8" rx="2" fill="#ffd23f"/><path d="M50 85h24a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H50z" fill="#f0b81f"/>
+    <circle cx="20" cy="46" r="4" fill="#fffdf6"/><circle cx="50" cy="35" r="4.500" fill="#fffdf6"/><circle cx="80" cy="46" r="4" fill="#fffdf6"/>
+    <circle cx="36" cy="75" r="3" fill="#1c5fd0"/><circle cx="50" cy="73" r="3.500" fill="#16883f"/><circle cx="64" cy="75" r="3" fill="#1c5fd0"/>
+    <text x="14" y="27" font-family="Lilita One,Arial Black,sans-serif" font-size="18" fill="#fff">K</text>
+    <text x="50" y="121" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="19" fill="#fff">King</text>
+  </svg>
+  <div><h1>King</h1><p id="stage" role="status">Connecting…</p><p id="verdict"></p></div>
+  <div class="win"><b id="win">–</b><span id="margin">win rate, not measured yet</span></div>
+</div></header>
+<main class="wrap">
+  <h2>Win rate as King trains</h2>
+  <p class="sub">Four-player games against three hand-written bots. The shaded band is the margin of error.</p>
+  <div id="plot"><svg id="chart" tabindex="0" role="img" aria-label="Line chart of King's win rate by games played. The table below has the numbers."></svg><div id="tip" hidden></div></div>
+  <dl>
+    <div><dt>Games played</dt><dd id="games">0</dd></div>
+    <div><dt>Games per second</dt><dd id="speed">–</dd></div>
+    <div><dt>Time trained</dt><dd id="time">–</dd></div>
+    <div><dt>Best win rate</dt><dd id="best">–</dd></div>
+  </dl>
+  <details><summary>Show the numbers as a table</summary><table><thead><tr><th>Games</th><th>Time trained</th><th>Win rate</th><th>Margin</th></tr></thead><tbody id="rows"></tbody></table></details>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), svg = $('chart');
+const pct = v => (v * 100).toFixed(1) + '%';
+const big = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n.toLocaleString('en');
+const short = n => n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? +(n / 1e3).toFixed(1) + 'k' : n;
+const span = s => s < 60 ? Math.floor(s) + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm';
+let data, at = null, box;
+
+function draw() {
+  const h = data?.history ?? [], W = svg.clientWidth, H = svg.clientHeight, L = 48, R = 12, T = 12, B = 34;
+  const hi = Math.max(.4, ...h.map(p => p[2] + 2 * p[3])), top = Math.ceil(hi * 10 + .01) / 10;
+  const first = h[0]?.[0] ?? 0, last = Math.max(h.at(-1)?.[0] ?? 0, first + 1);
+  const x = g => L + (g - first) / (last - first) * (W - L - R), y = v => H - B - Math.max(0, v) / top * (H - T - B);
+  let s = '';
+  for (let v = 0; v <= top + .001; v += .1) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  s += `<line x1="${L}" x2="${W - R}" y1="${y(.25)}" y2="${y(.25)}" stroke="var(--ink)" stroke-dasharray="5 5"/><text class="even" x="${W - R}" y="${y(.25) + 18}" text-anchor="end">25%: no better than the other bots</text>`;
+  if (h.length > 1) {
+    const n = W < 500 ? 2 : 4;
+    for (let i = 0; i <= n; i++) { const g = first + (last - first) * i / n; s += `<text x="${x(g)}" y="${H - 10}" text-anchor="${i === 0 ? 'start' : i === n ? 'end' : 'middle'}">${short(Math.round(g))}${i === n ? ' games' : ''}</text>`; }
+    const up = h.map(p => `${x(p[0])},${y(p[2] + 2 * p[3])}`), down = h.map(p => `${x(p[0])},${y(p[2] - 2 * p[3])}`).reverse();
+    s += `<polygon points="${up.concat(down).join(' ')}" fill="var(--sun)" opacity=".18"/><polyline points="${h.map(p => `${x(p[0])},${y(p[2])}`).join(' ')}" fill="none" stroke="var(--sun)" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  if (h.length) { const p = h.at(-1); s += `<circle cx="${x(p[0])}" cy="${y(p[2])}" r="5" fill="var(--sun)" stroke="var(--table)" stroke-width="2"/>`; }
+  else s += `<text class="even" x="${(L + W) / 2}" y="${y(.32)}" text-anchor="middle">The first result appears after King's first test games.</text>`;
+  const tip = $('tip'), p = at === null ? null : h[Math.min(at, h.length - 1)];
+  tip.hidden = !p;
+  if (p) {
+    s += `<line x1="${x(p[0])}" x2="${x(p[0])}" y1="${T}" y2="${H - B}" stroke="var(--dim)"/><circle cx="${x(p[0])}" cy="${y(p[2])}" r="5" fill="var(--ink)" stroke="var(--table)" stroke-width="2"/>`;
+    tip.innerHTML = `<b>${pct(p[2])}</b>give or take ${pct(2 * p[3])}<br>${big(p[0])} games, ${span(p[1])}`;
+    tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x(p[0]) + (x(p[0]) > W / 2 ? -tip.offsetWidth - 12 : 12))) + 'px';
+  }
+  svg.innerHTML = s; box = {x, h};
+}
+
+function show() {
+  const h = data.history, now = h.at(-1);
+  $('stage').textContent = data.stage; $('stage').className = '';
+  $('games').textContent = big(data.games ?? 0);
+  $('speed').textContent = data.speed ? Math.round(data.speed) : '–';
+  $('time').textContent = span(data.seconds ?? 0);
+  $('best').textContent = data.best ? pct(data.best) : '–';
+  if (now) {
+    const [, , v, e] = now;
+    $('win').textContent = pct(v);
+    $('margin').textContent = `of games won, give or take ${pct(2 * e)}`;
+    $('verdict').textContent = v - 2 * e > .25 ? `King wins ${(v / .25).toFixed(2)} times its fair share. An equal player would win 25%.`
+      : v + 2 * e < .25 ? 'King is still weaker than the hand-written bots, which would win 25%.' : 'King is about level with the hand-written bots. An equal player would win 25%.';
+    document.title = `${pct(v)} King in training`;
+  }
+  $('rows').innerHTML = h.slice(-50).reverse().map(p => `<tr><td>${p[0].toLocaleString('en')}</td><td>${span(p[1])}</td><td>${pct(p[2])}</td><td>±${pct(2 * p[3])}</td></tr>`).join('');
+  draw();
+}
+async function poll() {
+  try { data = await (await fetch('data')).json(); show(); }
+  catch { $('stage').textContent = data ? 'Training has stopped. Run the trainer again to continue.' : 'The trainer is not running.'; $('stage').className = 'off'; }
+  setTimeout(poll, 2000);
+}
+svg.addEventListener('pointermove', e => {
+  if (!box?.h.length) return;
+  const px = e.clientX - svg.getBoundingClientRect().left;
+  at = box.h.reduce((b, p, i) => Math.abs(box.x(p[0]) - px) < Math.abs(box.x(box.h[b][0]) - px) ? i : b, 0); draw();
+});
+const clear = () => { at = null; draw(); };
+svg.addEventListener('pointerleave', clear); svg.addEventListener('blur', clear);
+svg.addEventListener('keydown', e => {
+  const n = data?.history.length, d = {ArrowLeft: -1, ArrowRight: 1}[e.key];
+  if (!n || !d) return;
+  e.preventDefault(); at = Math.max(0, Math.min(n - 1, (at ?? n - 1) + d)); draw();
+});
+const ro = new ResizeObserver(draw); ro.observe(svg);
+poll();
+}
+</script>
+</body>
+</html>

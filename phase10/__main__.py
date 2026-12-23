@@ -7,7 +7,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .session import handle
+from .session import handle, set_bot
 
 PAGE = Path(__file__).parent / "web" / "index.html"
 LOCK = threading.Lock()
@@ -47,7 +47,18 @@ def main():
     parser = argparse.ArgumentParser(prog="phase10", description="Play Phase 10 in your browser.")
     parser.add_argument("--port", type=int, default=8010)
     parser.add_argument("--no-browser", action="store_true", help="don't open a browser window")
+    parser.add_argument("--ai", metavar="FILE", help="play against a trained network, such as runs/king/king.npz")
     args = parser.parse_args()
+    if args.ai:
+        try:
+            from .ai.bot import AIBot
+        except ImportError:
+            parser.error("--ai needs numpy: pip install -r requirements-ai.txt")
+        try:
+            # The same network plays every seat.
+            set_bot(AIBot(args.ai), ("King", "Queen", "Jack", "Ace", "Joker"))
+        except (OSError, ValueError) as e:
+            parser.error(f"can't load the network: {e}")
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     url = f"http://127.0.0.1:{args.port}/"
     print(f"Phase 10 is running at {url} (Ctrl+C to stop)")
