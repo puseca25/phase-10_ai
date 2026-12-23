@@ -6,7 +6,7 @@ from collections import Counter
 from phase10.bots import heuristic_bot, random_bot
 from phase10.engine import (DISCARD, DISCARD_SKIP, DRAW, HIT, HIT_SLOTS, LAY, NUM_ACTIONS, PHASES,
                             SKIP, TAKE, WILD, WILD_LOW, Game, IllegalAction, Meld, best_plan,
-                            new_deck, points)
+                            new_deck, points, wilds_needed)
 from phase10.session import Session, handle
 
 R, B, G, Y = range(4)
@@ -65,6 +65,22 @@ class Rules(unittest.TestCase):
         # The run needs one of the 5s, so the set must use the wild.
         hand = [c(R, 5), c(B, 5), c(G, 5), WILD, c(R, 4), c(R, 6), c(R, 7)]
         self.assertEqual(best_plan(tuple(sorted(hand)), 1)[0], 1)
+
+    def test_wilds_needed_matches_best_plan(self):
+        rng = random.Random(3)
+        for _ in range(6000):
+            hand = tuple(sorted(rng.sample(new_deck(), rng.randint(1, 11))))
+            phase = rng.randrange(10)
+            plan = best_plan(hand, phase)
+            self.assertEqual(wilds_needed(hand, phase), plan[0] if plan else 99, (hand, phase))
+
+    def test_known_cards(self):
+        g = table([c(R, 1)], stage="draw")
+        g.discard = [c(B, 9)]
+        g.step(TAKE)
+        self.assertEqual(g.known[0], [c(B, 9)])
+        g.step(DISCARD + c(B, 9))
+        self.assertEqual(g.known[0], [])
 
     def test_lay_chosen_cards(self):
         hand = [c(R, 3), c(B, 3), c(G, 3), c(R, 8), c(B, 8), c(G, 8), WILD, c(R, 1)]

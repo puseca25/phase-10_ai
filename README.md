@@ -12,6 +12,42 @@ python -m phase10
 
 This starts a local server and opens the game at http://127.0.0.1:8010/. Choose one to five opponents. Your game is saved in the browser.
 
+## Train King
+
+King is the AI. It learns on your own computer, with Python 3.10 or newer:
+
+```bash
+python train_king.py
+```
+
+The first run installs PyTorch into a `.venv` folder. Then training starts and a live page opens at http://127.0.0.1:8020/ with King's win rate, its progress so far and the number of games played.
+
+Press Ctrl+C to stop. Run the same command to carry on where King left off. To play against King as trained so far:
+
+```bash
+python train_king.py play
+```
+
+Useful options:
+
+- `--hours 8` stops by itself.
+- `--workers 6` uses six cores instead of all of them, so the computer stays usable.
+- `--players 4` trains only on four-player tables instead of two to six.
+
+**Reading the win rate:** King is tested at a table of four against three hand-written bots, so 25% is break-even. Phase 10 is mostly luck, so even a perfect player would stay far from 100%.
+
+**How it learns:** King first copies the hand-written bot, then plays itself, older copies of itself and that bot, and reinforces the moves that win more (PPO). Each core keeps 128 games going, so 8 cores play 1,024 at once. King sees only what a player could know: its hand, the table, the discards and which cards others openly picked up.
+
+**Files:** `runs/king` holds `king.npz` (the strongest so far), `latest.pt` (to carry on) and `log.csv`. For a fresh start, delete or rename that folder.
+
+**Graphics card:** playing the games is the slow part and runs on the processor. If PyTorch in `.venv` supports your NVIDIA card, learning uses it automatically; see https://pytorch.org for the right install command.
+
+To measure King properly at every table size, use the Python inside `.venv`:
+
+```bash
+python -m phase10.ai.evaluate runs/king/king.npz
+```
+
 ## Use the engine
 
 ```python
@@ -52,6 +88,8 @@ python -m unittest
 | --- | --- |
 | `phase10/engine.py` | Rules, cards and actions |
 | `phase10/bots.py` | Baseline bots |
+| `train_king.py` | Sets up and starts training |
+| `phase10/ai/` | Network, self-play training, live page and evaluation |
 | `phase10/session.py` | One person against bots, as JSON |
 | `phase10/__main__.py` | Local web server |
 | `phase10/web/index.html` | The game table |

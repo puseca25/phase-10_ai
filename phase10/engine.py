@@ -179,6 +179,59 @@ def best_plan(hand, phase):
     return best and (best[0][0], best[1])
 
 
+def wilds_needed(hand, phase):
+    """The first value of best_plan(hand, phase), or 99 if there is no plan.
+
+    Much faster than best_plan, because it only looks at how many cards of each
+    number (or colour) are held.
+    """
+    if PHASES[phase][0][0] == "colour":
+        counts = [0] * 4
+        for c in hand:
+            if c < WILD:
+                counts[c // 12] += 1
+    else:
+        counts = [0] * 12
+        for c in hand:
+            if c < WILD:
+                counts[c % 12] += 1
+    return _wilds_for_counts(tuple(counts), phase)
+
+
+@lru_cache(maxsize=1_000_000)
+def _wilds_for_counts(counts, phase):
+    groups = PHASES[phase]
+    kind, size = groups[0]
+    held = [(i, n) for i, n in enumerate(counts) if n]
+    if not held:
+        return 99
+    if kind == "colour":
+        return max(0, size - max(counts))
+    if kind == "run":
+        most = max(sum(1 for n in counts[i : i + size] if n) for i in range(13 - size))
+        return size - most
+    kind2, size2 = groups[1]
+    best = 99
+    if kind2 == "set":
+        for i, a in held:
+            for j, b in held:
+                if i != j:
+                    best = min(best, max(0, size - a) + max(0, size2 - b))
+                elif a > 1:
+                    best = min(best, max(0, size + size2 - a))
+        return best
+    windows = [
+        (i, sum(1 for n in counts[i : i + size2] if n)) for i in range(13 - size2)
+    ]
+    for i, a in held:
+        for start, have in windows:
+            # A number used up by the set is missing from the run, or the other way round.
+            clash = start <= i < start + size2 and a <= size
+            if have and not (clash and a == 1 and have == 1):
+                best = min(best, max(0, size - a) + size2 - have + clash)
+    return best
+
+
 class Game:
     """A full game. Drive it with legal_actions() / step(); call next_hand()
     when `stage` is "hand_over". `stage` is one of: draw, play, hand_over,
@@ -206,6 +259,8 @@ class Game:
         self.laid = [False] * self.n
         self.skipped = [False] * self.n
         self.last_points = None
+        # Cards each player openly took from the discard pile and still holds.
+        self.known = [[] for _ in range(self.n)]
         first = (self.dealer + 1) % self.n
         # A skip turned up at the start costs the first player their turn.
         self.skipped[first] = self.discard[0] == SKIP
@@ -230,8 +285,11 @@ class Game:
         if self.stage != "play" or self.laid[self.turn]:
             return None
         hand = self.hands[self.turn]
-        plan = best_plan(tuple(hand), self.phase[self.turn])
-        return plan if plan and plan[0] <= hand.count(WILD) else None
+        return best_plan(tuple(hand), self.phase[self.turn]) if self._can_lay() else None
+
+    def _can_lay(self):
+        hand = self.hands[self.turn]
+        return not self.laid[self.turn] and wilds_needed(hand, self.phase[self.turn]) <= hand.count(WILD)
 
     def legal_actions(self):
         if self.stage == "draw":
@@ -241,7 +299,7 @@ class Game:
             return []
         me = self.turn
         cards = sorted(set(self.hands[me]))
-        actions = [LAY] if self.plan() else []
+        actions = [LAY] if self._can_lay() else []
         for c in cards:
             if c != SKIP:
                 actions.append(DISCARD + c)
@@ -254,8 +312,10 @@ class Game:
                     actions += [HIT + i * HIT_SLOTS + slot for slot in meld.slots(c)]
         return actions
 
-    def step(self, action):
-        if action not in self.legal_actions():
+    def step(self, action, check=True):
+        """Apply an action. check=False skips validation, for callers that already have
+        the legal actions and need speed."""
+        if check and action not in self.legal_actions():
             raise IllegalAction(f"illegal action: {action}")
         move = decode(action)
         hand = self.hands[self.turn]
@@ -267,14 +327,16 @@ class Game:
             if self.deck:
                 hand.append(self.deck.pop())
         elif kind == "take":
-            hand.append(self.discard.pop())
+            card = self.discard.pop()
+            hand.append(card)
+            self.known[self.turn].append(card)
         elif kind == "lay":
             self._lay(self.plan()[1])
         elif kind == "hit":
-            hand.remove(move["card"])
+            self._play(move["card"])
             self.melds[move["meld"]].add(move["card"], move["low"])
         else:
-            hand.remove(move["card"])
+            self._play(move["card"])
             self.discard.append(move["card"])
             if move.get("offset"):
                 self.skipped[(self.turn + move["offset"]) % self.n] = True
@@ -300,8 +362,12 @@ class Game:
             raise IllegalAction("those cards don't make your phase")
         self._lay(plan[1])
 
+    def _play(self, card):
+        self.hands[self.turn].remove(card)
+        if card in self.known[self.turn]:
+            self.known[self.turn].remove(card)
+
     def _lay(self, groups):
-        hand = self.hands[self.turn]
         for kind, size, key, used in groups:
             if kind == "run":
                 at = {number(c): c for c in used}
@@ -309,7 +375,7 @@ class Game:
             else:
                 cards = list(used) + [WILD] * (size - len(used))
             for c in cards:
-                hand.remove(c)
+                self._play(c)
             self.melds.append(Meld(self.turn, kind, key, cards))
         self.laid[self.turn] = True
 
